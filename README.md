@@ -127,7 +127,8 @@ pauses or resumes the mapping of the game in front. The shortcut keys never reac
 3. *Joystick*, *Tap* and *Aim* add a control. Drag it over the game's button or stick, drag the corner to
    resize. *Set key* asks for the key of the selected control (the four directions in turn for a joystick;
    for a tap you can click a mouse button or turn the mouse wheel up or down instead). *Aim key* sets the key
-   that toggles the aim.
+   that toggles the aim. Hover a control button, or long press it, to read in the status line what the control
+   does in a game (a tooltip shows the same line).
    *Sens -* and *Sens +* change the sensitivity of the selected aim control. The *Axis* button picks what they
    change: X, Y or both (the aim label shows `x` and `y`).
    *Repeat* (with a tap selected) turns on autofire: off, 50, 100 or 200 ms. While the key is held, the finger

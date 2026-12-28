@@ -38,6 +38,14 @@
     <string name="editor_move_stick">请拨动手柄的模拟摇杆。</string>
     <string name="editor_stick">模拟摇杆</string>
     <string name="editor_add_skill">技能</string>
+    <string name="editor_hint_tap">按下按键时点击屏幕上的一个位置。</string>
+    <string name="editor_hint_joystick">四个按键让手指绕圆移动，像摇杆一样。</string>
+    <string name="editor_hint_aim">鼠标转动视角。一个按键开关瞄准，另一个开火。</string>
+    <string name="editor_hint_scroll">按键或鼠标滚轮向上或向下滑动屏幕。</string>
+    <string name="editor_hint_swipe">按键让手指从一个位置拖到另一个位置。</string>
+    <string name="editor_hint_pinch">按键或鼠标滚轮用两根手指放大或缩小。</string>
+    <string name="editor_hint_look">按住按键，让鼠标控制第二个视角。</string>
+    <string name="editor_hint_skill">按住按键，用鼠标瞄准，松开后释放技能。</string>
     <string name="slot_skill">技能</string>
     <string name="slot_skill_cancel">取消技能（可选）</string>
     <string name="slot_fire">开火（按键、鼠标键或滚轮）</string>
