@@ -38,6 +38,14 @@
     <string name="editor_move_stick">Mova o direcional analógico do controle.</string>
     <string name="editor_stick">Direcional analógico</string>
     <string name="editor_add_skill">Habilidade</string>
+    <string name="editor_hint_tap">Toca um ponto da tela quando você aperta a tecla.</string>
+    <string name="editor_hint_joystick">Quatro teclas movem um dedo em um círculo, como um direcional.</string>
+    <string name="editor_hint_aim">O mouse gira a câmera. Uma tecla liga e desliga, outra atira.</string>
+    <string name="editor_hint_scroll">Uma tecla ou a roda do mouse rola a tela para cima ou para baixo.</string>
+    <string name="editor_hint_swipe">Uma tecla arrasta um dedo de um ponto a outro.</string>
+    <string name="editor_hint_pinch">Uma tecla ou a roda do mouse aproxima ou afasta com dois dedos.</string>
+    <string name="editor_hint_look">Segure uma tecla para usar o mouse como segunda câmera.</string>
+    <string name="editor_hint_skill">Segure a tecla, mire com o mouse e solte para lançar a habilidade.</string>
     <string name="slot_skill">a habilidade</string>
     <string name="slot_skill_cancel">cancelar a habilidade (opcional)</string>
     <string name="slot_fire">atirar (tecla, botão do mouse ou roda)</string>

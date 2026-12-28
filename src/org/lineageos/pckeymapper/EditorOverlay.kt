@@ -602,7 +602,22 @@ class EditorOverlay(
             setPadding(dp(14), dp(8), dp(14), dp(8))
             background = RippleDrawable(ColorStateList.valueOf(OverlayColors.RIPPLE), shape, null)
             setOnClickListener { action.onClick() }
+            ADD_HINTS[action.label]?.let { hint -> bindHint(this, hint) }
         }.also { view -> action.key?.let { buttons[it] = view } }
+    }
+
+    /**
+     * A control button says what the control does: a tooltip, and the same line in the status bar while the pointer
+     * hovers over it or the button is long pressed. The click still adds the control.
+     */
+    private fun bindHint(button: TextView, hint: Int) {
+        val text = context.getString(hint)
+        button.tooltipText = text
+        button.setOnLongClickListener { status.text = text; true }
+        button.setOnHoverListener { _, event ->
+            HOVER_STEPS[event.actionMasked]?.invoke(this, text)
+            false
+        }
     }
 
     private fun buildToolbarParams() = FrameLayout.LayoutParams(-2, -2).apply {
@@ -972,6 +987,24 @@ class EditorOverlay(
             (false to true) to R.string.editor_direction_vertical_reversed,
             (true to false) to R.string.editor_direction_horizontal,
             (true to true) to R.string.editor_direction_horizontal_reversed,
+        )
+
+        /** The line that says what each control of the add row does, by the name of its button. */
+        val ADD_HINTS: Map<Int, Int> = mapOf(
+            R.string.editor_add_tap to R.string.editor_hint_tap,
+            R.string.editor_add_joystick to R.string.editor_hint_joystick,
+            R.string.editor_add_aim to R.string.editor_hint_aim,
+            R.string.editor_add_scroll to R.string.editor_hint_scroll,
+            R.string.editor_add_swipe to R.string.editor_hint_swipe,
+            R.string.editor_add_pinch to R.string.editor_hint_pinch,
+            R.string.editor_add_look to R.string.editor_hint_look,
+            R.string.editor_add_skill to R.string.editor_hint_skill,
+        )
+
+        /** Hovering a hinted button shows its line; leaving it brings the usual status back. */
+        val HOVER_STEPS: Map<Int, (EditorOverlay, String) -> Unit> = mapOf(
+            MotionEvent.ACTION_HOVER_ENTER to { editor, text -> editor.status.text = text },
+            MotionEvent.ACTION_HOVER_EXIT to { editor, _ -> editor.refreshStatus() },
         )
 
         /** What the status line says while a control of this kind is selected (aim has its own text). */

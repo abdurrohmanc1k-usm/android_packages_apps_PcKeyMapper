@@ -36,6 +36,14 @@
     <string name="editor_move_stick">Двигайте аналоговый стик геймпада.</string>
     <string name="editor_stick">Аналоговый стик</string>
     <string name="editor_add_skill">Навык</string>
+    <string name="editor_hint_tap">Нажимает одну точку на экране, когда вы нажимаете клавишу.</string>
+    <string name="editor_hint_joystick">Четыре клавиши двигают палец по кругу, как стик.</string>
+    <string name="editor_hint_aim">Мышь поворачивает камеру. Одна клавиша включает и выключает, другая стреляет.</string>
+    <string name="editor_hint_scroll">Клавиша или колесо мыши прокручивает экран вверх или вниз.</string>
+    <string name="editor_hint_swipe">Клавиша тянет палец из одной точки в другую.</string>
+    <string name="editor_hint_pinch">Клавиша или колесо мыши приближает или отдаляет двумя пальцами.</string>
+    <string name="editor_hint_look">Удерживайте клавишу, чтобы мышь управляла второй камерой.</string>
+    <string name="editor_hint_skill">Удерживайте клавишу, цельтесь мышью, отпустите, чтобы применить навык.</string>
     <string name="slot_skill">навык</string>
     <string name="slot_skill_cancel">отмена навыка (необязательно)</string>
     <string name="slot_fire">выстрел (клавиша или кнопка мыши)</string>

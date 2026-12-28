@@ -38,6 +38,14 @@
     <string name="editor_move_stick">Move the analog stick of the gamepad.</string>
     <string name="editor_stick">Analog stick</string>
     <string name="editor_add_skill">Skill</string>
+    <string name="editor_hint_tap">Presses one spot on the screen when you press the key.</string>
+    <string name="editor_hint_joystick">Four keys move a finger around a circle, like a thumbstick.</string>
+    <string name="editor_hint_aim">The mouse turns the camera. A key switches it on and off, another fires.</string>
+    <string name="editor_hint_scroll">A key or the mouse wheel swipes the screen up or down.</string>
+    <string name="editor_hint_swipe">A key drags a finger from one spot to another.</string>
+    <string name="editor_hint_pinch">A key or the mouse wheel zooms in or out with two fingers.</string>
+    <string name="editor_hint_look">Hold a key to turn the mouse into a second camera.</string>
+    <string name="editor_hint_skill">Hold the key, aim with the mouse, release to cast the skill.</string>
     <string name="slot_skill">the skill</string>
     <string name="slot_skill_cancel">cancelling the skill (optional)</string>
     <string name="slot_fire">firing (key, mouse button or wheel)</string>
