@@ -37,6 +37,8 @@ object Geometry {
         return clampRange(distance / window.shortSide, MIN_RADIUS, MAX_RADIUS)
     }
 
-    const val MIN_RADIUS = 0.02f
+    // 1% of the short side: a circle about 22 px wide on a 1080 px screen, small enough for a row of toolbar
+    // icons (#673). Saved layouts stay as they are: every older radius is above it.
+    const val MIN_RADIUS = 0.01f
     const val MAX_RADIUS = 0.3f
 }

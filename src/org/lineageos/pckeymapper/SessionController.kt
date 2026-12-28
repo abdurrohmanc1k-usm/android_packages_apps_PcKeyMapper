@@ -1,6 +1,7 @@
 package org.lineageos.pckeymapper
 
 import android.content.pm.PackageManager
+import android.graphics.Rect
 import android.hardware.input.InputManager
 import android.view.InputDevice
 import android.os.Handler
@@ -390,7 +391,26 @@ class SessionController(private val service: KeyMapperService) {
         val isHidden = !settings.isHintShown || current.window.packageName in dismissedHints
         if (isHidden) return current.hint.hide()
         val text = buildHintText(current, settings)
-        current.hint.show(current.window, text, isTouchable = !pointer.isCaptured) { dismissedHints.add(current.window.packageName) }
+        val isTouchableAt = { area: Rect -> !pointer.isCaptured && !hasControlIn(current, area) }
+        current.hint.show(current.window, text, isTouchableAt) { dismissedHints.add(current.window.packageName) }
+    }
+
+    /**
+     * Whether a control of any layout of the game lies in [area] of the screen. The note over it then lets touches
+     * through, or the finger of that control would press the note instead of the game (#673). Every layout counts,
+     * since the layout key can switch while the note shows.
+     */
+    private fun hasControlIn(game: ActiveGame, area: Rect): Boolean {
+        val size = findSize(game.window)
+        val origin = game.window.bounds
+        return game.profile.schemes.flatMap { it.controls }.any { control ->
+            val b = control.findBounds(size)
+            val onScreen = Rect(
+                origin.left + b.left.toInt(), origin.top + b.top.toInt(),
+                origin.left + b.right.toInt(), origin.top + b.bottom.toInt(),
+            )
+            Rect.intersects(area, onScreen)
+        }
     }
 
     private fun releaseHintRes(current: ActiveGame) =

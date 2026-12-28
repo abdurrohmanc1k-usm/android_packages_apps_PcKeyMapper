@@ -111,7 +111,10 @@ class EditorOverlay(
 
     /** Every key goes here while the editor is open. */
     fun onKey(event: KeyEvent) {
-        if (event.action != KeyEvent.ACTION_DOWN || event.repeatCount > 0) return
+        if (event.action != KeyEvent.ACTION_DOWN) return
+        val nudge = NUDGES[event.keyCode]?.takeUnless { isAssigning || isRenaming }
+        if (nudge != null) return nudgeSelected(nudge, event.isShiftPressed)
+        if (event.repeatCount > 0) return
         if (isRenaming) return typeName(event)
         val action = KEY_ACTIONS[event.keyCode]?.takeUnless { isAssigning }
         if (action != null) return action(this)
@@ -297,6 +300,16 @@ class EditorOverlay(
         profile = profile.withControl(control)
         selectedId = control.id
         pendingSlots = emptyList()
+        refreshAll()
+    }
+
+    /** An arrow key moves the selected control by 1 dp, 10 dp with Shift; held down it keeps moving it (#673). */
+    private fun nudgeSelected(direction: Pair<Int, Int>, isFar: Boolean) {
+        val control = selected ?: return
+        val size = findWindowSize()
+        if (size.isEmpty) return
+        val step = maxOf(1f, NUDGE_STEPS_DP.getValue(isFar) * density)
+        profile = profile.replacedControl(control.moved(direction.first * step / size.width, direction.second * step / size.height))
         refreshAll()
     }
 
@@ -679,7 +692,9 @@ class EditorOverlay(
             drawLabels(canvas, control, bounds)
             if (!isSelected) return
             val handle = toScreen(control.findHandle(size))
-            canvas.drawCircle(handle.x, handle.y, dp(HANDLE_DP).toFloat(), fill.also { it.color = OverlayColors.accent(context) })
+            // No bigger than half the control, so the grip does not hide a small one.
+            val grip = minOf(dp(HANDLE_DP).toFloat(), minOf(bounds.width(), bounds.height()) / 2f)
+            canvas.drawCircle(handle.x, handle.y, grip, fill.also { it.color = OverlayColors.accent(context) })
         }
 
         private fun drawLabels(canvas: Canvas, control: Control, bounds: RectF) {
@@ -738,7 +753,8 @@ class EditorOverlay(
         private fun pickDrag(x: Float, y: Float): Drag {
             val size = findWindowSize()
             val current = selected
-            val handleHit = current != null && isOnHandle(toScreen(current.findHandle(size)), x, y)
+            val handleHit = current != null &&
+                isOnHandle(toScreen(current.findHandle(size)), toScreen(current.findBounds(size)), x, y)
             if (handleHit) return Drag.OnControl(current!!.id, isResizing = true)
             val hit = profile.controls.lastOrNull {
                 it.isHit(x - gameWindow.bounds.left, y - gameWindow.bounds.top, size)
@@ -746,9 +762,14 @@ class EditorOverlay(
             return hit?.let { Drag.OnControl(it.id, isResizing = false) } ?: Drag.None
         }
 
-        private fun isOnHandle(handle: PointF, x: Float, y: Float): Boolean {
+        /**
+         * Near the grip, and nearer to it than to the middle of the control: on a small control the grip's reach covers
+         * the whole control, and a press on it must still move it rather than resize it (#673).
+         */
+        private fun isOnHandle(handle: PointF, bounds: RectF, x: Float, y: Float): Boolean {
             val reach = dp(HANDLE_DP * 2).toFloat()
-            return Math.abs(x - handle.x) <= reach && Math.abs(y - handle.y) <= reach
+            val isNear = Math.abs(x - handle.x) <= reach && Math.abs(y - handle.y) <= reach
+            return isNear && hypot(x - handle.x, y - handle.y) < hypot(x - bounds.centerX(), y - bounds.centerY())
         }
 
         fun onPointerMove(event: MotionEvent) {
@@ -941,6 +962,17 @@ class EditorOverlay(
             KeyEvent.KEYCODE_DEL to { editor -> editor.deleteSelected() },
             KeyEvent.KEYCODE_FORWARD_DEL to { editor -> editor.deleteSelected() },
         )
+
+        // Arrow keys that move the selected control when no key is being assigned: (x, y) direction.
+        val NUDGES: Map<Int, Pair<Int, Int>> = mapOf(
+            KeyEvent.KEYCODE_DPAD_LEFT to (-1 to 0),
+            KeyEvent.KEYCODE_DPAD_RIGHT to (1 to 0),
+            KeyEvent.KEYCODE_DPAD_UP to (0 to -1),
+            KeyEvent.KEYCODE_DPAD_DOWN to (0 to 1),
+        )
+
+        // How far one press of an arrow key moves a control, in dp: plain, and with Shift.
+        val NUDGE_STEPS_DP: Map<Boolean, Float> = mapOf(false to 1f, true to 10f)
 
         val SHAPES: Map<String, (ShapeDraw) -> Unit> = mapOf(
             TapControl.KIND to { d -> d.canvas.drawCircle(d.bounds.centerX(), d.bounds.centerY(), d.bounds.width() / 2f, d.paint) },
