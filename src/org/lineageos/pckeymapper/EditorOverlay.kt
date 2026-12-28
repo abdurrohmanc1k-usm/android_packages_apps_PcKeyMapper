@@ -679,7 +679,9 @@ class EditorOverlay(
             drawLabels(canvas, control, bounds)
             if (!isSelected) return
             val handle = toScreen(control.findHandle(size))
-            canvas.drawCircle(handle.x, handle.y, dp(HANDLE_DP).toFloat(), fill.also { it.color = OverlayColors.accent(context) })
+            // No bigger than half the control, so the grip does not hide a small one.
+            val grip = minOf(dp(HANDLE_DP).toFloat(), minOf(bounds.width(), bounds.height()) / 2f)
+            canvas.drawCircle(handle.x, handle.y, grip, fill.also { it.color = OverlayColors.accent(context) })
         }
 
         private fun drawLabels(canvas: Canvas, control: Control, bounds: RectF) {
@@ -738,7 +740,8 @@ class EditorOverlay(
         private fun pickDrag(x: Float, y: Float): Drag {
             val size = findWindowSize()
             val current = selected
-            val handleHit = current != null && isOnHandle(toScreen(current.findHandle(size)), x, y)
+            val handleHit = current != null &&
+                isOnHandle(toScreen(current.findHandle(size)), toScreen(current.findBounds(size)), x, y)
             if (handleHit) return Drag.OnControl(current!!.id, isResizing = true)
             val hit = profile.controls.lastOrNull {
                 it.isHit(x - gameWindow.bounds.left, y - gameWindow.bounds.top, size)
@@ -746,9 +749,14 @@ class EditorOverlay(
             return hit?.let { Drag.OnControl(it.id, isResizing = false) } ?: Drag.None
         }
 
-        private fun isOnHandle(handle: PointF, x: Float, y: Float): Boolean {
+        /**
+         * Near the grip, and nearer to it than to the middle of the control: on a small control the grip's reach covers
+         * the whole control, and a press on it must still move it rather than resize it (#673).
+         */
+        private fun isOnHandle(handle: PointF, bounds: RectF, x: Float, y: Float): Boolean {
             val reach = dp(HANDLE_DP * 2).toFloat()
-            return Math.abs(x - handle.x) <= reach && Math.abs(y - handle.y) <= reach
+            val isNear = Math.abs(x - handle.x) <= reach && Math.abs(y - handle.y) <= reach
+            return isNear && hypot(x - handle.x, y - handle.y) < hypot(x - bounds.centerX(), y - bounds.centerY())
         }
 
         fun onPointerMove(event: MotionEvent) {
