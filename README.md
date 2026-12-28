@@ -125,7 +125,8 @@ pauses or resumes the mapping of the game in front. The shortcut keys never reac
 2. *Add game*, pick the game. It opens and the editor appears over it. Or open the game yourself and press
    `Ctrl + Shift + K`.
 3. *Joystick*, *Tap* and *Aim* add a control. Drag it over the game's button or stick, drag the corner to
-   resize. *Set key* asks for the key of the selected control (the four directions in turn for a joystick;
+   resize (down to 1% of the screen's short side). The arrow keys move the selected control by 1 dp, by 10 dp
+   with Shift. *Set key* asks for the key of the selected control (the four directions in turn for a joystick;
    for a tap you can click a mouse button or turn the mouse wheel up or down instead). *Aim key* sets the key
    that toggles the aim. Hover a control button, or long press it, to read in the status line what the control
    does in a game (a tooltip shows the same line).
@@ -315,7 +316,8 @@ Windows of this type, added from the accessibility service, sit at layer 31 in `
 the navigation bar and taskbar (24) and any app window, in fullscreen and in freeform (desktop mode), and
 need no overlay permission. The editor covers the display, never takes the focus (the game keeps it and
 keys reach the editor through the service) and is touchable; the hint is a small window that lets touches
-through while the mouse is captured. Every overlay goes on the game's display: the service's own window manager
+through while the mouse is captured and whenever a control of the profile lies under it (a finger injected there
+would press the hint instead of the game, #673). Every overlay goes on the game's display: the service's own window manager
 only holds the overlay token of the default display, so the editor, the hint, the key labels and the layout note
 are added through `createDisplayContext` of the game's display, and the editor follows the game when it moves to
 another display (#507).
