@@ -2,18 +2,21 @@ package org.lineageos.pckeymapper
 
 import android.content.Context
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.view.View
+import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
  * The small note at the top of the game window: which mode is on and how to open the editor. It fades by
- * itself and has a close button; while the mouse is captured it lets every touch through.
+ * itself and has a close button. It lets every touch through where the caller says so (the mouse captured, a mapped
+ * control under it): a touch the engine injects there would land on the note instead of the game (#673).
  */
 class HintOverlay(private val context: Context) {
     private val windowManager = context.getSystemService(WindowManager::class.java)
@@ -26,11 +29,15 @@ class HintOverlay(private val context: Context) {
 
     val isShowing: Boolean get() = root != null
 
-    fun show(window: GameWindow, text: String, isTouchable: Boolean, onDismiss: () -> Unit) {
+    /** [isTouchableAt] gets the place of the note on the screen and says whether the note may take touches there. */
+    fun show(window: GameWindow, text: String, isTouchableAt: (Rect) -> Boolean, onDismiss: () -> Unit) {
         this.onDismiss = onDismiss
-        val view = root ?: buildView().also { windowManager.addView(it, buildParams(window, isTouchable)); root = it }
+        val current = root
+        val view = current ?: buildView()
         label?.text = text
-        windowManager.updateViewLayout(view, buildParams(window, isTouchable))
+        val params = buildParams(window, isTouchableAt(findArea(view, window)))
+        if (current == null) windowManager.addView(view, params) else windowManager.updateViewLayout(view, params)
+        root = view
         handler.removeCallbacks(hideRunnable)
         handler.postDelayed(hideRunnable, VISIBLE_MS)
     }
@@ -74,6 +81,23 @@ class HintOverlay(private val context: Context) {
         }
     }
 
+    /**
+     * Where the note can be on the screen, measured before it is laid out, with a margin around it. It reaches lower by
+     * the status bar, which can push the note down.
+     */
+    private fun findArea(view: View, window: GameWindow): Rect {
+        val unbounded = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        view.measure(unbounded, unbounded)
+        val statusBar = windowManager.currentWindowMetrics.windowInsets.getInsets(WindowInsets.Type.statusBars()).top
+        val left = window.bounds.centerX() - view.measuredWidth / 2
+        val top = window.bounds.top + dp(TOP_DP)
+        val margin = dp(TOP_DP)
+        return Rect(
+            left - margin, top - margin,
+            left + view.measuredWidth + margin, top + view.measuredHeight + statusBar + margin,
+        )
+    }
+
     private fun buildParams(window: GameWindow, isTouchable: Boolean): WindowManager.LayoutParams {
         val touchFlag = if (isTouchable) 0 else WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
         val displayWidth = windowManager.currentWindowMetrics.bounds.width()
@@ -88,7 +112,7 @@ class HintOverlay(private val context: Context) {
         ).apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             x = window.bounds.centerX() - displayWidth / 2
-            y = window.bounds.top + dp(8)
+            y = window.bounds.top + dp(TOP_DP)
             setTitle(context.getString(R.string.app_name))
         }
     }
@@ -97,5 +121,6 @@ class HintOverlay(private val context: Context) {
 
     private companion object {
         const val VISIBLE_MS = 7000L
+        const val TOP_DP = 8
     }
 }
