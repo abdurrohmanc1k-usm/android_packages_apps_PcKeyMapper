@@ -72,7 +72,7 @@
     <string name="editor_close">关闭</string>
     <string name="editor_fold">隐藏工具</string>
     <string name="editor_unfold">显示工具</string>
-    <string name="editor_idle">拖动以移动，拖动边角以调整大小。瞄准键：%1$s。</string>
+    <string name="editor_idle">拖动以移动，拖动边角以调整大小。方向键微调位置，按住 Shift 移动更多。瞄准键：%1$s。</string>
     <string name="editor_press_key">请按下用于“%1$s”的按键。</string>
     <string name="editor_press_key_or_wheel">请按下用于“%1$s”的按键，或转动鼠标滚轮。</string>
     <string name="editor_press_aim_key">请按下用于开关瞄准模式的按键。</string>

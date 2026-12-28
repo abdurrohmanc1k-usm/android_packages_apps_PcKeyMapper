@@ -72,7 +72,7 @@
     <string name="editor_close">Fechar</string>
     <string name="editor_fold">Ocultar ferramentas</string>
     <string name="editor_unfold">Mostrar ferramentas</string>
-    <string name="editor_idle">Arraste para mover e puxe o canto para redimensionar. Tecla da mira: %1$s.</string>
+    <string name="editor_idle">Arraste para mover e puxe o canto para redimensionar. As setas movem um pouco, com Shift movem mais. Tecla da mira: %1$s.</string>
     <string name="editor_press_key">Pressione a tecla para %1$s.</string>
     <string name="editor_press_key_or_wheel">Pressione a tecla para %1$s ou gire a roda do mouse.</string>
     <string name="editor_press_aim_key">Pressione a tecla que liga e desliga a mira.</string>

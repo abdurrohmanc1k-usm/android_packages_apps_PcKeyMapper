@@ -111,7 +111,10 @@ class EditorOverlay(
 
     /** Every key goes here while the editor is open. */
     fun onKey(event: KeyEvent) {
-        if (event.action != KeyEvent.ACTION_DOWN || event.repeatCount > 0) return
+        if (event.action != KeyEvent.ACTION_DOWN) return
+        val nudge = NUDGES[event.keyCode]?.takeUnless { isAssigning || isRenaming }
+        if (nudge != null) return nudgeSelected(nudge, event.isShiftPressed)
+        if (event.repeatCount > 0) return
         if (isRenaming) return typeName(event)
         val action = KEY_ACTIONS[event.keyCode]?.takeUnless { isAssigning }
         if (action != null) return action(this)
@@ -297,6 +300,16 @@ class EditorOverlay(
         profile = profile.withControl(control)
         selectedId = control.id
         pendingSlots = emptyList()
+        refreshAll()
+    }
+
+    /** An arrow key moves the selected control by 1 dp, 10 dp with Shift; held down it keeps moving it (#673). */
+    private fun nudgeSelected(direction: Pair<Int, Int>, isFar: Boolean) {
+        val control = selected ?: return
+        val size = findWindowSize()
+        if (size.isEmpty) return
+        val step = maxOf(1f, NUDGE_STEPS_DP.getValue(isFar) * density)
+        profile = profile.replacedControl(control.moved(direction.first * step / size.width, direction.second * step / size.height))
         refreshAll()
     }
 
@@ -949,6 +962,17 @@ class EditorOverlay(
             KeyEvent.KEYCODE_DEL to { editor -> editor.deleteSelected() },
             KeyEvent.KEYCODE_FORWARD_DEL to { editor -> editor.deleteSelected() },
         )
+
+        // Arrow keys that move the selected control when no key is being assigned: (x, y) direction.
+        val NUDGES: Map<Int, Pair<Int, Int>> = mapOf(
+            KeyEvent.KEYCODE_DPAD_LEFT to (-1 to 0),
+            KeyEvent.KEYCODE_DPAD_RIGHT to (1 to 0),
+            KeyEvent.KEYCODE_DPAD_UP to (0 to -1),
+            KeyEvent.KEYCODE_DPAD_DOWN to (0 to 1),
+        )
+
+        // How far one press of an arrow key moves a control, in dp: plain, and with Shift.
+        val NUDGE_STEPS_DP: Map<Boolean, Float> = mapOf(false to 1f, true to 10f)
 
         val SHAPES: Map<String, (ShapeDraw) -> Unit> = mapOf(
             TapControl.KIND to { d -> d.canvas.drawCircle(d.bounds.centerX(), d.bounds.centerY(), d.bounds.width() / 2f, d.paint) },
