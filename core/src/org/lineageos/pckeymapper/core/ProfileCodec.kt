@@ -327,6 +327,7 @@ object ProfileCodec {
             "pauseHotkey" to settings.pauseHotkey.encode(),
             "hint" to settings.isHintShown,
             "labelOpacity" to settings.labelOpacity,
+            "aimIntervalMs" to settings.aimIntervalMs,
         ),
     )
 
@@ -340,6 +341,8 @@ object ProfileCodec {
             // A settings file saved before the labels existed has no value: it gets the default.
             labelOpacity = (root["labelOpacity"] as? Number)?.toInt()
                 ?.coerceIn(0, KeymapperSettings.MAX_LABEL_OPACITY) ?: defaults.labelOpacity,
+            aimIntervalMs = (root["aimIntervalMs"] as? Number)?.toInt()
+                ?.coerceIn(0, KeymapperSettings.MAX_AIM_INTERVAL_MS) ?: defaults.aimIntervalMs,
         )
     }
 }

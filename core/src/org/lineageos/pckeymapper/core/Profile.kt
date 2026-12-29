@@ -78,10 +78,13 @@ data class KeymapperSettings(
     val isHintShown: Boolean = true,
     /** How strong the key labels over the game are, in percent. 0 turns them off. */
     val labelOpacity: Int = KeymapperSettings.DEFAULT_LABEL_OPACITY,
+    /** The aim moves its finger at most once in this many milliseconds. 0 moves it as soon as the mouse moves. */
+    val aimIntervalMs: Int = 0,
 ) {
     companion object {
         const val DEFAULT_LABEL_OPACITY = 70
         const val MAX_LABEL_OPACITY = 100
+        const val MAX_AIM_INTERVAL_MS = 20
     }
 }
 

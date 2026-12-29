@@ -46,6 +46,7 @@ import androidx.compose.material.icons.outlined.PauseCircle
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.SportsEsports
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -151,6 +152,7 @@ fun KeyMapperScreen(
                         onChange = { changing = it },
                         onHintChange = { store.saveSettings(settings.copy(isHintShown = it)) },
                         onLabelOpacityChange = { store.saveSettings(settings.copy(labelOpacity = it)) },
+                        onAimIntervalChange = { store.saveSettings(settings.copy(aimIntervalMs = it)) },
                     )
                     if (!isWide) GamesSection(games, Modifier.fillMaxWidth(), store, onAdd, onEdit, onExport)
                 }
@@ -220,6 +222,7 @@ private fun ShortcutsSection(
     onChange: (HotkeySlot) -> Unit,
     onHintChange: (Boolean) -> Unit,
     onLabelOpacityChange: (Int) -> Unit,
+    onAimIntervalChange: (Int) -> Unit,
 ) {
     SettingsSection(stringResource(R.string.hotkeys_title)) {
         HotkeyRow(Icons.Outlined.EditNote, R.string.hotkey_editor, labels.ofHotkey(settings.editorHotkey)) { onChange(HotkeySlot.EDITOR) }
@@ -236,7 +239,33 @@ private fun ShortcutsSection(
         }
         RowDivider()
         LabelOpacityRow(settings.labelOpacity, onLabelOpacityChange)
+        RowDivider()
+        AimIntervalRow(settings.aimIntervalMs, onAimIntervalChange)
     }
+}
+
+/** How often the aim moves its finger, from every mouse move (0 ms) to once in 20 ms, in steps of 1 ms. */
+@Composable
+private fun AimIntervalRow(intervalMs: Int, onChange: (Int) -> Unit) {
+    SettingRow(
+        Icons.Outlined.Timer,
+        stringResource(R.string.aim_interval_setting),
+        stringResource(R.string.aim_interval_value, intervalMs),
+        onClick = null,
+        supporting = {
+            Text(
+                stringResource(R.string.aim_interval_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Slider(
+                value = intervalMs.toFloat(),
+                onValueChange = { onChange(Math.round(it)) },
+                valueRange = 0f..KeymapperSettings.MAX_AIM_INTERVAL_MS.toFloat(),
+                steps = KeymapperSettings.MAX_AIM_INTERVAL_MS - 1,
+            )
+        },
+    )
 }
 
 /** How strong the keys drawn over the game are, from off to full, in steps of 10. */

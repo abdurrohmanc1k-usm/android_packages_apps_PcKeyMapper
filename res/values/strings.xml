@@ -130,6 +130,9 @@
     <string name="hint_setting">Show the hint in games</string>
     <string name="label_opacity_setting">Keys over the game</string>
     <string name="label_opacity_off">Off</string>
+    <string name="aim_interval_setting">Aim update interval</string>
+    <string name="aim_interval_value">%1$d ms</string>
+    <string name="aim_interval_hint">0 ms is the fastest. Raise it if the aim jumps in a game.</string>
     <string name="change">Change</string>
     <string name="hotkey_dialog_title">New shortcut</string>
     <string name="hotkey_dialog_text">Press a key while holding Ctrl, Alt or Shift.</string>

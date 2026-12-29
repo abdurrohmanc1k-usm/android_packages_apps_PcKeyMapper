@@ -127,6 +127,9 @@
     <string name="hint_setting">Показывать подсказку в играх</string>
     <string name="label_opacity_setting">Клавиши поверх игры</string>
     <string name="label_opacity_off">Выкл.</string>
+    <string name="aim_interval_setting">Интервал обновления прицела</string>
+    <string name="aim_interval_value">%1$d мс</string>
+    <string name="aim_interval_hint">0 мс работает быстрее всего. Увеличьте, если прицел дёргается в игре.</string>
     <string name="change">Изменить</string>
     <string name="hotkey_dialog_title">Новое сочетание клавиш</string>
     <string name="hotkey_dialog_text">Нажмите клавишу, удерживая Ctrl, Alt или Shift.</string>

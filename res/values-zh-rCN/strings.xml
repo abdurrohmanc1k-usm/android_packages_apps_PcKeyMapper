@@ -130,6 +130,9 @@
     <string name="hint_setting">在游戏中显示提示</string>
     <string name="label_opacity_setting">在游戏画面上显示键位</string>
     <string name="label_opacity_off">关闭</string>
+    <string name="aim_interval_setting">瞄准更新间隔</string>
+    <string name="aim_interval_value">%1$d 毫秒</string>
+    <string name="aim_interval_hint">0 毫秒响应最快。如果游戏中准星跳动，请调高。</string>
     <string name="change">更改</string>
     <string name="hotkey_dialog_title">新快捷键</string>
     <string name="hotkey_dialog_text">请按住 Ctrl、Alt 或 Shift 并按一个键。</string>

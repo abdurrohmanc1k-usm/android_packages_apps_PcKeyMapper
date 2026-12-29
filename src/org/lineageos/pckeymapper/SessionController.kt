@@ -23,6 +23,7 @@ import org.lineageos.pckeymapper.core.KeymapperSettings
 import org.lineageos.pckeymapper.core.PadAxes
 import org.lineageos.pckeymapper.core.Profile
 import org.lineageos.pckeymapper.core.WindowSize
+import kotlin.math.max
 
 /**
  * Decides what the app is doing now. The game in front with an enabled profile starts the mapping; the
@@ -70,6 +71,7 @@ class SessionController(private val service: KeyMapperService) {
     private var pendingDy = 0f
     private var pendingAimNanos = 0L
     private var isAimMoveQueued = false
+    private var lastAimMoveAt = 0L
     private val aimMoveRunnable = Runnable { flushAimMove() }
 
     private inner class ActiveGame(var window: GameWindow, val profile: Profile) {
@@ -531,8 +533,15 @@ class SessionController(private val service: KeyMapperService) {
         pendingAimNanos = timeNanos
         if (isAimMoveQueued) return
         isAimMoveQueued = true
-        handler.post(aimMoveRunnable)
+        handler.postAtTime(aimMoveRunnable, findAimMoveAt())
     }
+
+    /**
+     * Right away with no interval set (the default). With one (Settings, 1 to 20 ms) the finger moves at most once per
+     * interval, by everything the mouse did meanwhile, so the game gets steps at an even pace (#695).
+     */
+    private fun findAimMoveAt(): Long =
+        max(SystemClock.uptimeMillis(), lastAimMoveAt + store.settings.value.aimIntervalMs)
 
     private fun flushAimMove() {
         val dx = pendingDx
@@ -541,6 +550,7 @@ class SessionController(private val service: KeyMapperService) {
         dropAimMove()
         if (dx == 0f && dy == 0f) return
         val engine = game?.takeUnless { it.isPaused }?.engine ?: return
+        lastAimMoveAt = SystemClock.uptimeMillis()
         injector.injectAt(timeNanos) { engine.onMouseMove(dx, dy) }
     }
 
