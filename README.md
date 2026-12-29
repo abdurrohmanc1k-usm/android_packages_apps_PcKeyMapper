@@ -112,6 +112,13 @@ overlays. The mapping rules live in `core/` (plain Kotlin, no Android) and `src/
   (taskbar, Start menu, panels, other apps), the mouse stays a mouse, with every button. It ends on pause, in the editor, when
   the game leaves the front, when the switch goes off and when the service stops; a finger still down goes up
   then.
+- **Keep aim touches inside the game** (switch on the game card, off by default, `aimInWindow` in the profile
+  file): for games whose camera stops turning, or is slow to come back, after a long turn. The camera finger of
+  aim and free look then stays inside the game window and goes down again in the middle at its edge, instead of
+  following the mouse past the edge (#697, "The aim finger past the screen edge").
+- **Aim update interval** (settings, 0 to 20 ms in steps of 1, `aimIntervalMs` in `settings.json`, default 0):
+  0 moves the aim's finger as soon as the mouse moves. A longer interval moves it at most once per interval, by
+  all the movement meanwhile, for a game that turns unevenly with many small steps (#695).
 - **Settings** (the app): the list of games with a profile, on/off, sensitivity, the shortcuts, export and
   import of a profile as a `.keymap.json` file. On a wide window the mapping switch and the shortcuts sit in
   a column on the left and the games are cards in a grid on the right, with each game's icon.
@@ -204,6 +211,13 @@ the path of an injected touch clamps or drops them:
   goes to the windows that hold its pointer, whatever its place; only a `SLIPPERY` window lets a single finger
   move to another window, and a point off the display finds none. The window transform is applied when the event
   is sent, again without clamping.
+- A real finger never leaves the screen, and some games stop a touch at the window's right and bottom edges (the
+  touch keeps its place there, so the camera stops turning and does not come back until the finger has travelled
+  back inside). For those the game card's *Keep aim touches inside the game* (`aimInWindow`) keeps the finger
+  2 px inside the window (`AimBound.WINDOW`): when a step would take it out, it lifts and goes down again in the
+  middle of its region with that step, a touch slop behind and crossed by the same move, as the first touch. A
+  step longer than the way to the edge stops at the edge. Off (the default), the finger may leave the window up to
+  the bound below (`AimBound.DRIFT`).
 - `PointerCoords` are 32-bit floats from end to end. The finger's place is kept as a double and turned into a
   float only for each event, so rounding never piles up; at 28000 px a float is still exact to about 1/500 px.
   Past that bound the finger goes down again in the middle (`LookFinger.DRIFT_LIMIT_PX`), which keeps the screen
@@ -221,7 +235,14 @@ the path of an injected touch clamps or drops them:
   or the wheel outside aim (`KeyMapEngine.readsMouseOutsideAim`, #606), so in normal mouse mode the game gets
   the mouse untouched. While aiming, the moves that arrive before the main thread reaches them are added up into
   one move of the camera finger (`SessionController.queueAimMove`): a 1000 Hz mouse sent more injections than
-  the thread could keep up with, and keys and clicks waited behind them (#606). Relative movement comes from
+  the thread could keep up with, and keys and clicks waited behind them (#606). The move carries the time of the
+  newest mouse event in it (`eventTimeNanos`, through `TouchInjector.injectAt`), not the time it is sent: stamped
+  when sent, moves that waited went out close together, several milliseconds of movement looked like a step made
+  at once and the wait before it like a finger at rest, and games that turn by the finger's speed (and Android's
+  touch resampling) turned too fast and then too slow (#697). Every injected event carries nanoseconds
+  (`MotionEvent.obtainNanoseconds`; milliseconds put fast moves 0 or 2 ms apart at random) and never an earlier
+  time than the one before it. With an *Aim update interval* the move waits until that long after the last one
+  (`SessionController.findAimMoveAt`). Relative movement comes from
   `AXIS_RELATIVE_X/Y` (set for every mouse event by `CursorInputMapper` and kept by `PointerChoreographer`),
   so the screen edge does not stop the aim. Button presses are `ACTION_BUTTON_PRESS/RELEASE`. While aiming the
   app also asks for `SOURCE_MOUSE_RELATIVE`: a game that requests pointer capture itself gets the mouse as
@@ -341,6 +362,18 @@ editor's buttons use the dark device theme. The colors are in `OverlayColors`.
   observed: the game does not see the pad meanwhile (observing is `setObservedMotionEventSources`, hidden and
   flagged, not used).
 - Not run on a real gamepad yet (no device was available).
+
+### The input thread's priority
+
+There is no fixed wait on the path of a key, a click or the aim: no sleep and no timer between the event and its
+touch. The keys and the mouse reach the service on the app's main thread (the accessibility service's callbacks
+run on its main executor) and the touches are injected from it. The app is a bound service, not the app in front,
+so that thread ran at the normal priority while the game kept the cores busy, and each event could wait for a
+turn on the CPU. While a game is mapped the thread runs at `THREAD_PRIORITY_URGENT_DISPLAY`, the priority of
+Android's InputReader and InputDispatcher threads (`SessionController.raiseInputPriority`, set again for every
+game since ActivityManager puts the saved priority back when the app's own window leaves the front, #695). The
+rest of the way, the accessibility input filter and the hand over to the service in system_server, is the
+framework's.
 
 ### The engine tick is on demand
 
