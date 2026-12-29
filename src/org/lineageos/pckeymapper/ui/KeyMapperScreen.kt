@@ -29,9 +29,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.SportsEsports
@@ -93,6 +93,8 @@ import org.lineageos.pckeymapper.core.Hotkey
 import org.lineageos.pckeymapper.core.KeymapperSettings
 import org.lineageos.pckeymapper.core.Profile
 import java.util.Locale
+import org.lineageos.pcui.scroll.desktopScroll
+import org.lineageos.pcui.scroll.desktopVerticalScroll
 
 /** An installed app the person can add as a game. */
 data class GameChoice(val packageName: String, val label: String)
@@ -127,7 +129,7 @@ fun KeyMapperScreen(
     // Clear of the system bars: the top status bar of the two-bar layout covers a maximized or fullscreen window.
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = Alignment.TopCenter) {
         val isWide = maxWidth >= TWO_COLUMN_WIDTH
-        Column(Modifier.widthIn(max = PAGE_MAX_WIDTH).fillMaxSize().verticalScroll(rememberScrollState()).padding(PAGE_PADDING)) {
+        Column(Modifier.widthIn(max = PAGE_MAX_WIDTH).fillMaxSize().desktopVerticalScroll(rememberScrollState()).padding(PAGE_PADDING)) {
             PageHeader(Icons.Filled.SportsEsports, stringResource(R.string.app_name), stringResource(R.string.page_subtitle)) {
                 OutlinedButton(onClick = onImport) {
                     Icon(Icons.Outlined.FileOpen, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -487,7 +489,8 @@ private fun AddGameDialog(choices: List<GameChoice>, onDismiss: () -> Unit, onPi
         },
         title = { Text(stringResource(R.string.add_game_title), fontWeight = FontWeight.SemiBold) },
         text = {
-            LazyColumn(Modifier.heightIn(max = 420.dp)) {
+            val choiceList = rememberLazyListState()
+            LazyColumn(Modifier.heightIn(max = 420.dp).desktopScroll(choiceList), state = choiceList) {
                 items(choices, key = { it.packageName }) { choice -> ChoiceRow(choice) { onPick(choice) } }
             }
         },
