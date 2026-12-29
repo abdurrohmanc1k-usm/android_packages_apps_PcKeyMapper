@@ -64,9 +64,10 @@ class SessionController(private val service: KeyMapperService) {
     }
     private val keyRoutes: List<(KeyEvent) -> Boolean> = listOf(::routeHotkey, ::routeEditor, ::routeGame)
 
-    /** The aim's mouse movement not handed to the engine yet: see [queueAimMove]. */
+    /** The aim's mouse movement not handed to the engine yet, and the time of its newest event: see [queueAimMove]. */
     private var pendingDx = 0f
     private var pendingDy = 0f
+    private var pendingAimNanos = 0L
     private var isAimMoveQueued = false
     private val aimMoveRunnable = Runnable { flushAimMove() }
 
@@ -498,7 +499,7 @@ class SessionController(private val service: KeyMapperService) {
     private fun routeAim(current: ActiveGame, event: MotionEvent) {
         if (event.actionMasked in POINTER_ACTIONS) {
             val dx = event.getAxisValue(MotionEvent.AXIS_RELATIVE_X)
-            return queueAimMove(dx, event.getAxisValue(MotionEvent.AXIS_RELATIVE_Y))
+            return queueAimMove(dx, event.getAxisValue(MotionEvent.AXIS_RELATIVE_Y), event.eventTimeNanos)
         }
         flushAimMove()
         AIM_ROUTES[event.actionMasked]?.invoke(current.engine, event)
@@ -508,11 +509,13 @@ class SessionController(private val service: KeyMapperService) {
      * A fast mouse (500 or 1000 reports a second) sends more moves than a game reads (one a frame), and injecting each
      * one on its own let the main thread fall behind the hand: keys and clicks then waited in the same queue. The moves
      * add up here and go to the engine as one when the queue reaches them, right away when nothing waits. The camera
-     * finger's step is linear in the movement, so the sum lands where the single moves would.
+     * finger's step is linear in the movement, so the sum lands where the single moves would. The move carries the time
+     * of the newest mouse event in it ([TouchInjector.injectAt]), so the game reads the speed of the hand.
      */
-    private fun queueAimMove(dx: Float, dy: Float) {
+    private fun queueAimMove(dx: Float, dy: Float, timeNanos: Long) {
         pendingDx += dx
         pendingDy += dy
+        pendingAimNanos = timeNanos
         if (isAimMoveQueued) return
         isAimMoveQueued = true
         handler.post(aimMoveRunnable)
@@ -521,9 +524,11 @@ class SessionController(private val service: KeyMapperService) {
     private fun flushAimMove() {
         val dx = pendingDx
         val dy = pendingDy
+        val timeNanos = pendingAimNanos
         dropAimMove()
         if (dx == 0f && dy == 0f) return
-        game?.takeUnless { it.isPaused }?.engine?.onMouseMove(dx, dy)
+        val engine = game?.takeUnless { it.isPaused }?.engine ?: return
+        injector.injectAt(timeNanos) { engine.onMouseMove(dx, dy) }
     }
 
     private fun dropAimMove() {
@@ -531,6 +536,7 @@ class SessionController(private val service: KeyMapperService) {
         isAimMoveQueued = false
         pendingDx = 0f
         pendingDy = 0f
+        pendingAimNanos = 0L
     }
 
     /** A skill held follows the pointer: its place in the window goes to the engine on every move. */
