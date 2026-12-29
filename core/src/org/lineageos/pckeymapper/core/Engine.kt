@@ -76,6 +76,8 @@ class EngineEnv(
     val onLookChanged: () -> Unit = {},
     /** Whether a tap on this mouse button fires outside aim too: any but the left one, or the left one with no aim. */
     val isButtonFreeOutsideAim: (Int) -> Boolean = { false },
+    /** The camera finger stays inside the window (the game's switch), or may leave it up to [LookFinger.DRIFT_LIMIT_PX]. */
+    val isAimKeptInWindow: Boolean = false,
 )
 
 interface ControlHandler {
@@ -384,10 +386,14 @@ class SkillHandler(private val control: SkillControl, private val env: EngineEnv
 /**
  * The camera finger of aim and free look, held the way BlueStacks holds it. It goes down once, on the first move, a touch
  * slop behind the middle of its region, and stays down until the aim ends: every mouse event moves it at once, by the
- * whole step, with no rounding and no wall. It may leave the region, the window and the screen (negative or past the
- * size): Android keeps sending the moves of a touch to the window it went down in, and the game turns by the distance,
- * so the camera never stalls at an edge and never loses a step to a new touch. Lifting is for the owner (aim off, look
- * handed over, layout or game changed, service stopped), and for the rare drift past [DRIFT_LIMIT_PX].
+ * whole step, with no rounding. By default it may leave the region, the window and the screen (negative or past the
+ * size): Android keeps sending the moves of a touch to the window it went down in, and a game that reads them as they
+ * are turns by the distance, so the camera never stalls at an edge and never loses a step to a new touch. A real finger
+ * never leaves the screen, though, and some games stop the touch at the window's right and bottom edges, so the camera
+ * stops turning there and is slow to come back (#697). For those the game's switch keeps the finger inside the window
+ * ([AimBound.WINDOW]): at the edge it lifts and goes down again in the middle with the step that took it there. Lifting
+ * is otherwise for the owner (aim off, look handed over, layout or game changed, service stopped), and for the rare
+ * drift past [DRIFT_LIMIT_PX].
  */
 class LookFinger(
     private val env: EngineEnv,
@@ -401,6 +407,7 @@ class LookFinger(
     private val finger = HeldFinger(env)
     private val centerX = (left + right) / 2f
     private val centerY = (top + bottom) / 2f
+    private val bound = AimBound.of(env.isAimKeptInWindow)
     // Doubles: thousands of small steps add up far from the middle without float rounding piling up.
     private var x = 0.0
     private var y = 0.0
@@ -415,20 +422,21 @@ class LookFinger(
         if (!finger.isDown) return pressAtCenter(stepX, stepY, window)
         x += stepX
         y += stepY
-        if (!isTooFar(window)) return finger.moveTo(x.toFloat(), y.toFloat())
+        if (!bound.isPast(x, y, window)) return finger.moveTo(x.toFloat(), y.toFloat())
         finger.lift()
         pressAtCenter(stepX, stepY, window)
     }
 
     /**
      * A new touch for a step: it goes down a touch slop behind the middle (against the step) and the step's move
-     * crosses the slop right away, so the game turns the camera on the first move instead of eating it.
+     * crosses the slop right away, so the game turns the camera on the first move instead of eating it. A step longer
+     * than the way to the edge stops at the edge when the finger is kept in the window.
      */
     private fun pressAtCenter(stepX: Float, stepY: Float, window: WindowSize) {
         val (backX, backY) = findSlopBehind(stepX, stepY, window)
         if (!finger.press(Geometry.clampUnit(centerX - backX), Geometry.clampUnit(centerY - backY))) return
-        x = (centerX + stepX).toDouble()
-        y = (centerY + stepY).toDouble()
+        x = bound.clampX((centerX + stepX).toDouble(), window)
+        y = bound.clampY((centerY + stepY).toDouble(), window)
         finger.moveTo(x.toFloat(), y.toFloat())
     }
 
@@ -439,9 +447,6 @@ class LookFinger(
         val scale = TOUCH_SLOP_PX / length
         return stepX * scale to stepY * scale
     }
-
-    private fun isTooFar(window: WindowSize) =
-        abs(x * window.width) > DRIFT_LIMIT_PX || abs(y * window.height) > DRIFT_LIMIT_PX
 
     fun lift() = finger.lift()
 
@@ -457,6 +462,43 @@ class LookFinger(
          * 1/500 px there.
          */
         const val DRIFT_LIMIT_PX = 28_000f
+
+        /** How far inside the window's edge the finger kept in the window stays, in pixels. */
+        const val EDGE_MARGIN_PX = 2f
+    }
+}
+
+/** Where the camera finger has to go down again in the middle, as fractions of the window. */
+interface AimBound {
+    fun isPast(x: Double, y: Double, window: WindowSize): Boolean
+    fun clampX(x: Double, window: WindowSize): Double = x
+    fun clampY(y: Double, window: WindowSize): Double = y
+
+    companion object {
+        /** Off the window and the screen, up to [LookFinger.DRIFT_LIMIT_PX] from the window's corner. */
+        val DRIFT = object : AimBound {
+            override fun isPast(x: Double, y: Double, window: WindowSize) =
+                abs(x * window.width) > LookFinger.DRIFT_LIMIT_PX || abs(y * window.height) > LookFinger.DRIFT_LIMIT_PX
+        }
+
+        /** Inside the window, [LookFinger.EDGE_MARGIN_PX] from its edges, as a finger on a touchscreen. */
+        val WINDOW = object : AimBound {
+            override fun isPast(x: Double, y: Double, window: WindowSize) =
+                x != clampX(x, window) || y != clampY(y, window)
+
+            override fun clampX(x: Double, window: WindowSize) = clampInside(x, window.width)
+
+            override fun clampY(y: Double, window: WindowSize) = clampInside(y, window.height)
+
+            private fun clampInside(value: Double, size: Float): Double {
+                val margin = min(LookFinger.EDGE_MARGIN_PX / size.toDouble(), 0.5)
+                return value.coerceIn(margin, 1.0 - margin)
+            }
+        }
+
+        private val BY_SWITCH = mapOf(false to DRIFT, true to WINDOW)
+
+        fun of(isKeptInWindow: Boolean): AimBound = BY_SWITCH.getValue(isKeptInWindow)
     }
 }
 
@@ -569,7 +611,7 @@ class KeyMapEngine(
     private var aimActive = false
     private val env = EngineEnv(
         surface, PointerPool(), { window }, { aimActive }, profile.sensitivity, clock, ::onLookChanged,
-        ::isButtonFreeOutsideAim,
+        ::isButtonFreeOutsideAim, profile.isAimKeptInWindow,
     )
 
     /**

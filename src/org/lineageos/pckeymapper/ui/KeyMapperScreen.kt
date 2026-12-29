@@ -39,6 +39,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.FileOpen
+import androidx.compose.material.icons.outlined.FitScreen
 import androidx.compose.material.icons.outlined.Keyboard
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.PauseCircle
@@ -310,6 +311,22 @@ private fun EmptyGames(onAdd: () -> Unit) {
     }
 }
 
+/** One switch of a game's card: an icon, its name and the switch. */
+@Composable
+private fun GameSwitchRow(icon: ImageVector, title: Int, isChecked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(
+            stringResource(title),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        Switch(checked = isChecked, onCheckedChange = onChange)
+    }
+}
+
 /** A game: its icon and name with the switch, the sensitivity slider and its actions. */
 @Composable
 private fun GameCard(profile: Profile, modifier: Modifier, onEdit: (Profile) -> Unit, onExport: (String) -> Unit, store: KeyMapperStore) {
@@ -362,27 +379,14 @@ private fun GameCard(profile: Profile, modifier: Modifier, onEdit: (Profile) -> 
             onValueChange = { store.saveProfile(profile.copy(sensitivity = (Math.round(it * 10f) / 10f))) },
             valueRange = Profile.MIN_SENSITIVITY..Profile.MAX_SENSITIVITY,
         )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.Keyboard, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(
-                stringResource(R.string.hide_input),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
-            Switch(checked = profile.isInputHidden, onCheckedChange = { store.saveProfile(profile.copy(isInputHidden = it)) })
+        GameSwitchRow(Icons.Outlined.Keyboard, R.string.hide_input, profile.isInputHidden) {
+            store.saveProfile(profile.copy(isInputHidden = it))
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.TouchApp, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(
-                stringResource(R.string.mouse_touch),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
-            Switch(checked = profile.isMouseTouch, onCheckedChange = { store.saveProfile(profile.copy(isMouseTouch = it)) })
+        GameSwitchRow(Icons.Outlined.TouchApp, R.string.mouse_touch, profile.isMouseTouch) {
+            store.saveProfile(profile.copy(isMouseTouch = it))
+        }
+        GameSwitchRow(Icons.Outlined.FitScreen, R.string.aim_in_window, profile.isAimKeptInWindow) {
+            store.saveProfile(profile.copy(isAimKeptInWindow = it))
         }
         Spacer(Modifier.height(4.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
