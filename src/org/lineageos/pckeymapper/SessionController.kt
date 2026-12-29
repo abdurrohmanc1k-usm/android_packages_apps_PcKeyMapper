@@ -6,6 +6,7 @@ import android.hardware.input.InputManager
 import android.view.InputDevice
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -213,8 +214,20 @@ class SessionController(private val service: KeyMapperService) {
 
     private fun startGame(window: GameWindow, profile: Profile) {
         stopGame()
+        raiseInputPriority()
         game = ActiveGame(window, profile)
         updateHint()
+    }
+
+    /**
+     * Keys and the mouse reach the service on this thread, and the touches leave from it. The app is not the one in
+     * front, so the thread ran at the normal priority while the game kept the cores busy, and every key and mouse event
+     * could wait for its turn on the CPU before it became a touch (#695). Android's own input threads (InputReader,
+     * InputDispatcher) run at this priority. Set again for every game, since the system puts the main thread back when
+     * the app's own window leaves the front; it stays otherwise, the thread sleeps while nothing comes in.
+     */
+    private fun raiseInputPriority() {
+        runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_DISPLAY) }
     }
 
     private fun stopGame() {
